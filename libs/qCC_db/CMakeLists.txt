@@ -25,3 +25,7 @@ InstallSharedLibrary( TARGET CCCoreLib )
 InstallSharedLibrary( TARGET ${PROJECT_NAME} )
 
 include( cmake/InstallCGALDependencies.cmake )
+
+if ( BUILD_TESTING )
+	add_subdirectory( test )
+endif()
