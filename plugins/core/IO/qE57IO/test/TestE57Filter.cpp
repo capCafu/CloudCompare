@@ -2,6 +2,7 @@
 #include <E57Filter.h>
 
 // qCC_db
+#include <ccCRS.h>
 #include <ccHObject.h>
 #include <ccPointCloud.h>
 
@@ -131,6 +132,45 @@ class TestE57Filter : public QObject
 			{
 				QVERIFY(std::abs(LN.u[d] - N.u[d]) <= NormalTolerance);
 			}
+		}
+	}
+
+	// The coordinate reference system is saved once for the whole file, and set on each loaded scan
+	void coordinateSystem_data()
+	{
+		QTest::addColumn<QString>("wkt");
+
+		QTest::newRow("WKT") << QString(R"(PROJCS["WGS 84 / UTM zone 33N",GEOGCS["WGS 84"],AUTHORITY["EPSG","32633"]])");
+		QTest::newRow("none") << QString();
+	}
+
+	void coordinateSystem()
+	{
+		QFETCH(QString, wkt);
+
+		QTemporaryDir dir;
+		QVERIFY(dir.isValid());
+		const QString filename = QDir(dir.path()).filePath("scans.e57");
+
+		// two scans, only the second one has a CRS
+		ccHObject scans("scans");
+		scans.addChild(CreateCloud());
+		ccPointCloud* second = CreateCloud();
+		ccCRS::SetWKT(*second, wkt);
+		scans.addChild(second);
+
+		E57Filter filter;
+		QCOMPARE(Save(filter, &scans, filename), CC_FERR_NO_ERROR);
+
+		ccHObject container;
+		QCOMPARE(Load(filter, filename, container), CC_FERR_NO_ERROR);
+
+		ccHObject::Container clouds;
+		container.filterChildren(clouds, true, CC_TYPES::POINT_CLOUD, true);
+		QCOMPARE(clouds.size(), static_cast<size_t>(2));
+		for (ccHObject* cloud : clouds)
+		{
+			QCOMPARE(ccCRS::GetWKT(*cloud), wkt);
 		}
 	}
 };

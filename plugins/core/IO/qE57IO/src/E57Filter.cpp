@@ -21,6 +21,7 @@
 #include "../include/E57Header.h"
 
 // qCC_db
+#include <ccCRS.h>
 #include <ccCameraSensor.h>
 #include <ccColorScalesManager.h>
 #include <ccGBLSensor.h>
@@ -1023,9 +1024,22 @@ CC_FILE_ERROR E57Filter::saveToFile(ccHObject* entity, const QString& filename, 
 		root.set("versionMinor", e57::IntegerNode(imf, e57::Version::astmMinor()));
 		root.set("e57LibraryVersion", e57::StringNode(imf, e57::Version::library()));
 
-		// Save a dummy string for coordinate system.
-		/// Really should be a valid WKT string identifying the coordinate reference system (CRS).
-		root.set("coordinateMetadata", e57::StringNode(imf, ""));
+		// Coordinate reference system (CRS), as a WKT string (one for the whole file)
+		QString wkt = ccCRS::GetWKT(*entity);
+		for (const ccPointCloud* scan : scans)
+		{
+			const QString scanWkt = ccCRS::GetWKT(*scan);
+			if (wkt.isEmpty())
+			{
+				wkt = scanWkt;
+			}
+			else if (!scanWkt.isEmpty() && scanWkt != wkt)
+			{
+				ccLog::Warning("[E57] The scans have different coordinate systems: only the first one is saved");
+				break;
+			}
+		}
+		root.set("coordinateMetadata", e57::StringNode(imf, wkt.toStdString()));
 
 		// Create creationDateTime structure
 		/// Path name: "/creationDateTime
@@ -2779,6 +2793,13 @@ CC_FILE_ERROR E57Filter::loadFile(const QString& filename, ccHObject& container,
 		}
 		container.addChild(fileStructureTree);
 
+		// coordinate reference system (CRS) of the whole file
+		QString wkt;
+		if (rootStruct.isDefined("coordinateMetadata") && rootStruct.get("coordinateMetadata").type() == e57::TypeString)
+		{
+			wkt = GetStringFromNode(rootStruct, "coordinateMetadata", QString());
+		}
+
 		// we store (temporarily) the loaded scans associated with
 		// their unique GUID in a map (to retrieve them later if
 		// necessary - for example to associate them with images)
@@ -2841,6 +2862,7 @@ CC_FILE_ERROR E57Filter::loadFile(const QString& filename, ccHObject& container,
 
 						scan.entity->setName(name);
 					}
+					ccCRS::SetWKT(*scan.entity, wkt);
 					container.addChild(scan.entity);
 
 					// we also add the scan to the GUID/object map
