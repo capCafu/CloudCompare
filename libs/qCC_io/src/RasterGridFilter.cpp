@@ -20,6 +20,7 @@
 #include "../include/RasterGridFilter.h"
 
 // qCC_db
+#include <ccCRS.h>
 #include <ccMesh.h>
 #include <ccPlane.h>
 #include <ccPointCloud.h>
@@ -164,6 +165,8 @@ CC_FILE_ERROR RasterGridFilter::loadFile(const QString& filename, ccHObject& con
 			}
 
 			ccPointCloud* pc = new ccPointCloud();
+			// coordinate reference system (CRS)
+			ccCRS::SetWKT(*pc, QString::fromUtf8(poDataset->GetProjectionRef()));
 
 			CCVector3d origin(adfGeoTransform[0], adfGeoTransform[3], 0.0);
 			CCVector3d Pshift(0, 0, 0);
@@ -187,6 +190,7 @@ CC_FILE_ERROR RasterGridFilter::loadFile(const QString& filename, ccHObject& con
 			{
 				quad = new ccMesh(pc);
 				quad->addChild(pc);
+				ccCRS::SetWKT(*quad, ccCRS::GetWKT(*pc));
 				pc->setName("vertices");
 				pc->setEnabled(false);
 

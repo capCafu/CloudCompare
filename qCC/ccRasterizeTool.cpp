@@ -32,6 +32,7 @@
 #include <ccPersistentSettings.h>
 
 // qCC_db
+#include <ccCRS.h>
 #include <ccColorScalesManager.h>
 #include <ccFileUtils.h>
 #include <ccGenericPointCloud.h>
@@ -1406,13 +1407,15 @@ bool ccRasterizeTool::ExportGeoTiff(const QString&                    outputFile
 
 	poDstDS->SetGeoTransform(adfGeoTransform);
 
-	// OGRSpatialReference oSRS;
-	// oSRS.SetUTM( 11, TRUE );
-	// oSRS.SetWellKnownGeogCS( "NAD27" );
-	// char *pszSRS_WKT = nullptr;
-	// oSRS.exportToWkt( &pszSRS_WKT );
-	// poDstDS->SetProjection( pszSRS_WKT );
-	// CPLFree( pszSRS_WKT );
+	// coordinate reference system (only meaningful if the grid lies in the XY plane)
+	if (originCloud && Z == 2)
+	{
+		const QString wkt = ccCRS::GetWKT(*originCloud);
+		if (!wkt.isEmpty() && poDstDS->SetProjection(qUtf8Printable(wkt)) != CE_None)
+		{
+			ccLog::Warning("[GDAL] Failed to save the coordinate system: " + ccCRS::GetName(wkt));
+		}
+	}
 
 	int currentBand = 0;
 
