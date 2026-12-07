@@ -2,48 +2,58 @@
 
 #include "LasDetails.h"
 
+// qCC_db
+#include <ccCRS.h>
 #include <ccPointCloud.h>
+
+// System
+#include <cstring>
+#include <limits>
 
 namespace LasMetadata
 {
 	static constexpr size_t SYSTEM_IDENTIFIER_SIZE = 32;
 
-	//! Projection VLR
+	//! User ID of the VLRs describing the coordinate system
 	static const char ProjectionVLR[] = "LASF_Projection";
 
-	//! Converts a vlr to a QByteArray
-	static QString ProjectionVLRToString(const laszip_vlr_struct& vlr)
+	//! Record ID of the VLR holding the coordinate system as OGC WKT
+	static constexpr laszip_U16 WktRecordID = 2112;
+
+	bool IsProjectionVlr(const laszip_vlr_struct& vlr)
 	{
-		if (QString(vlr.user_id) != ProjectionVLR)
+		return QByteArray(vlr.user_id, static_cast<int>(qstrnlen(vlr.user_id, sizeof(vlr.user_id)))) == ProjectionVLR;
+	}
+
+	QString WktFromVlr(const laszip_vlr_struct& vlr)
+	{
+		if (!IsProjectionVlr(vlr) || vlr.record_id != WktRecordID || !vlr.data)
 		{
-			ccLog::Warning("[LAS] Invalid Projection VLR");
 			return {};
 		}
 
-		if (vlr.record_length_after_header < 2)
+		// the string is null-terminated
+		const char* text = reinterpret_cast<const char*>(vlr.data);
+		return QString::fromUtf8(text, static_cast<qsizetype>(qstrnlen(text, vlr.record_length_after_header))).trimmed();
+	}
+
+	bool InitWktVlr(laszip_vlr_struct& vlr, const QString& wkt)
+	{
+		const QByteArray text = wkt.toUtf8();
+		if (text.isEmpty() || text.size() >= std::numeric_limits<laszip_U16>::max())
 		{
-			// too short
-			return {};
+			// empty, or too long for a VLR
+			return false;
 		}
 
-		QString wkt;
-		if (vlr.record_id == 2111)
-		{
-			wkt = "Math Transform WKT: ";
-		}
-		else if (vlr.record_id == 2112)
-		{
-			wkt = "Coordinate System WKT: ";
-		}
-		else
-		{
-			// unhandled but silent, as this will happen a lot (for IDs 34735 to 34737 for instance)
-			return {};
-		}
-
-		wkt += QByteArray(reinterpret_cast<const char*>(vlr.data), vlr.record_length_after_header).trimmed();
-
-		return wkt;
+		vlr = laszip_vlr_struct{};
+		strncpy(vlr.user_id, ProjectionVLR, sizeof(vlr.user_id));
+		vlr.record_id = WktRecordID;
+		strncpy(vlr.description, "OGC Coordinate System WKT", sizeof(vlr.description));
+		vlr.record_length_after_header = static_cast<laszip_U16>(text.size() + 1); // with the null terminator
+		vlr.data                       = new laszip_U8[vlr.record_length_after_header]();
+		std::memcpy(vlr.data, text.constData(), text.size());
+		return true;
 	}
 
 	void SaveMetadataInto(const laszip_header&                    header,
@@ -83,16 +93,13 @@ namespace LasMetadata
 			vlrs.extraScalarFields = std::move(extraScalarFields);
 			pointCloud.setMetaData(LasMetadata::VLRS, QVariant::fromValue(vlrs));
 
-			// specific case: save the LASF_Projection VLR has a human readable string (if possible)
+			// the coordinate system (if stored as WKT)
 			for (const laszip_vlr_struct& vlr : vlrs.vlrs)
 			{
-				if (QString(vlr.user_id) == ProjectionVLR)
+				const QString wkt = WktFromVlr(vlr);
+				if (!wkt.isEmpty())
 				{
-					QString proj = ProjectionVLRToString(vlr);
-					if (!proj.isEmpty())
-					{
-						pointCloud.setMetaData("LAS.projection", proj);
-					}
+					ccCRS::SetWKT(pointCloud, wkt);
 					break;
 				}
 			}

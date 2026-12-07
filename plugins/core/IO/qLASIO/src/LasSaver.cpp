@@ -8,6 +8,7 @@
 #include <QDate>
 #include <QFile>
 // qCC_db
+#include <ccCRS.h>
 #include <ccPointCloud.h>
 
 constexpr const char* const CC_NORMAL_NAMES[3]{"Nx", "Ny", "Nz"};
@@ -140,6 +141,8 @@ void LasSaver::initLaszipHeader(const Parameters& parameters)
 		m_laszipHeader.offset_to_point_data += LasDetails::SizeOfVlrs(m_laszipHeader.vlrs, m_laszipHeader.number_of_variable_length_records);
 	}
 
+	addCoordinateSystemVlr();
+
 	// set LAS scale
 	m_laszipHeader.x_scale_factor = parameters.lasScale.x;
 	m_laszipHeader.y_scale_factor = parameters.lasScale.y;
@@ -152,6 +155,54 @@ void LasSaver::initLaszipHeader(const Parameters& parameters)
 
 	strncpy(m_laszipHeader.generating_software, "CloudCompare", 32);
 }
+
+void LasSaver::addCoordinateSystemVlr()
+{
+	const QString wkt = ccCRS::GetWKT(m_cloudToSave);
+	if (wkt.isEmpty())
+	{
+		return;
+	}
+
+	for (laszip_U32 i = 0; i < m_laszipHeader.number_of_variable_length_records; ++i)
+	{
+		if (LasMetadata::IsProjectionVlr(m_laszipHeader.vlrs[i]))
+		{
+			// the coordinate system comes with the VLRs of the original LAS file
+			return;
+		}
+	}
+
+	if (m_laszipHeader.version_minor < 4)
+	{
+		// LAS 1.2 and 1.3 only describe the coordinate system with GeoTIFF keys
+		ccLog::Warning("[LAS] The coordinate system can only be saved in LAS 1.4 files");
+		return;
+	}
+
+	laszip_vlr_struct wktVlr;
+	if (!LasMetadata::InitWktVlr(wktVlr, wkt))
+	{
+		ccLog::Warning("[LAS] The coordinate system is too long to be saved");
+		return;
+	}
+
+	const laszip_U32 vlrCount = m_laszipHeader.number_of_variable_length_records;
+	laszip_vlr*      vlrs     = new laszip_vlr_struct[vlrCount + 1]();
+	for (laszip_U32 i = 0; i < vlrCount; ++i)
+	{
+		vlrs[i] = m_laszipHeader.vlrs[i];
+	}
+	vlrs[vlrCount] = wktVlr;
+
+	delete[] m_laszipHeader.vlrs;
+	m_laszipHeader.vlrs                              = vlrs;
+	m_laszipHeader.number_of_variable_length_records = vlrCount + 1;
+	m_laszipHeader.offset_to_point_data += LasDetails::SizeOfVlrs(&vlrs[vlrCount], 1);
+
+	m_laszipHeader.global_encoding |= 0b0001'0000; // bit 4 = the coordinate system is WKT
+}
+
 LasSaver::~LasSaver() noexcept
 {
 	close();

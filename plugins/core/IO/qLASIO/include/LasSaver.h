@@ -70,6 +70,8 @@ class LasSaver
 
   private:
 	void initLaszipHeader(const Parameters& parameters);
+	//! Adds the coordinate system of the cloud (if any) as a WKT VLR (LAS 1.4 only)
+	void addCoordinateSystemVlr();
 
   private:
 	unsigned                          m_currentPointIndex{0};

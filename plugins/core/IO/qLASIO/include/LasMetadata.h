@@ -53,4 +53,13 @@ namespace LasMetadata
 	bool LoadLasVersionFrom(const ccPointCloud& pointCloud, LasDetails::LasVersion& version);
 	bool LoadGlobalEncoding(const ccPointCloud& pointCloud, uint16_t& outGlobalEncoding);
 	bool LoadProjectUUID(const ccPointCloud& pointCloud, laszip_header& header);
+
+	//! Returns whether a VLR describes the coordinate system (GeoTIFF keys or WKT)
+	bool IsProjectionVlr(const laszip_vlr_struct& vlr);
+	//! Returns the coordinate system stored in a VLR as OGC WKT (or an empty string)
+	QString WktFromVlr(const laszip_vlr_struct& vlr);
+	//! Fills a VLR with a coordinate system as OGC WKT (the data is allocated with new[])
+	/** \return false if the WKT is empty or too long for a VLR
+	 **/
+	bool InitWktVlr(laszip_vlr_struct& vlr, const QString& wkt);
 } // namespace LasMetadata
