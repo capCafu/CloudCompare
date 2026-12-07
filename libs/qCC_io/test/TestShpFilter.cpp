@@ -1,4 +1,5 @@
 // qCC_db
+#include <ccCRS.h>
 #include <ccHObject.h>
 #include <ccMesh.h>
 #include <ccPointCloud.h>
@@ -601,6 +602,50 @@ class TestShpFilter : public QObject
 			QCOMPARE(p->y, static_cast<PointCoordinateType>(expectedYs[i] + shift.y));
 			QCOMPARE(p->z, static_cast<PointCoordinateType>(expectedZs[i] + shift.z));
 		}
+	}
+
+	// The coordinate reference system is saved in the '.prj' file, and read back
+	void testCoordinateSystem() const
+	{
+		const QString wkt(R"(PROJCS["WGS 84 / UTM zone 33N",GEOGCS["WGS 84"],AUTHORITY["EPSG","32633"]])");
+
+		ccPointCloud* vertices = new ccPointCloud("vertices");
+		QVERIFY(vertices->reserve(3));
+		vertices->addPoint(CCVector3(0, 0, 1));
+		vertices->addPoint(CCVector3(1, 0, 2));
+		vertices->addPoint(CCVector3(1, 1, 3));
+		ccCRS::SetWKT(*vertices, wkt);
+		ccPolyline* polyline = new ccPolyline(vertices); // takes the CRS of its vertices
+		polyline->addChild(vertices);
+		QVERIFY(polyline->addPointIndex(0, 3));
+		ccHObject group("group");
+		group.addChild(polyline);
+		QCOMPARE(ccCRS::GetWKT(*polyline), wkt);
+
+		QTemporaryDir                dir;
+		const QString                filename    = dir.filePath("crs.shp");
+		const QString                prjFilename = dir.filePath("crs.prj");
+		ShpFilter                    filter;
+		FileIOFilter::SaveParameters saveParams;
+		saveParams.alwaysDisplaySaveDialog = false;
+		QCOMPARE(filter.saveToFile(&group, filename, saveParams), CC_FERR_NO_ERROR);
+
+		QFile prjFile(prjFilename);
+		QVERIFY(prjFile.open(QIODevice::ReadOnly));
+		QCOMPARE(QString::fromUtf8(prjFile.readAll()), wkt);
+		prjFile.close();
+
+		ccHObject                    container;
+		FileIOFilter::LoadParameters params;
+		QCOMPARE(filter.loadFile(filename, container, params), CC_FERR_NO_ERROR);
+		QCOMPARE(container.getChildrenNumber(), 1u);
+		QCOMPARE(ccCRS::GetWKT(*container.getChild(0)), wkt);
+
+		// saved again without a CRS: the '.prj' file of the previous save is removed
+		ccCRS::SetWKT(*polyline, QString());
+		ccCRS::SetWKT(*vertices, QString());
+		QCOMPARE(filter.saveToFile(&group, filename, saveParams), CC_FERR_NO_ERROR);
+		QVERIFY(!QFile::exists(prjFilename));
 	}
 };
 

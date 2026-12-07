@@ -30,6 +30,7 @@
 #include <MeshSamplingTools.h>
 
 // qCC_db
+#include <ccCRS.h>
 #include <ccGenericMesh.h>
 #include <ccGenericPointCloud.h>
 #include <ccHObjectCaster.h>
@@ -1955,6 +1956,43 @@ CC_FILE_ERROR ShpFilter::saveToFile(ccHObject* entity, const std::vector<Generic
 		result = CC_FERR_WRITING;
 	}
 
+	// the coordinate reference system, if any (same base name + ".prj")
+	if (result == CC_FERR_NO_ERROR)
+	{
+		QString wkt;
+		if (!save3DPolysAs2D || Z == 2) // otherwise the shapes are not in the XY plane
+		{
+			for (const ccHObject* object : toSave)
+			{
+				const QString objectWkt = ccCRS::FindWKT(*object);
+				if (wkt.isEmpty())
+				{
+					wkt = objectWkt;
+				}
+				else if (!objectWkt.isEmpty() && objectWkt != wkt)
+				{
+					ccLog::Warning("[SHP] The entities have different coordinate systems: only the first one is saved");
+					break;
+				}
+			}
+		}
+
+		const QString prjFilename = baseFileName + QString(".prj");
+		if (wkt.isEmpty())
+		{
+			// don't keep the coordinate system of a previous file with the same name
+			QFile::remove(prjFilename);
+		}
+		else
+		{
+			QFile prjFile(prjFilename);
+			if (!prjFile.open(QIODevice::WriteOnly) || prjFile.write(wkt.toUtf8()) < 0)
+			{
+				ccLog::Warning("[SHP] Failed to save the coordinate system in " + prjFilename);
+			}
+		}
+	}
+
 	return result;
 }
 
@@ -1976,6 +2014,9 @@ CC_FILE_ERROR ShpFilter::loadFile(const QString& filename, ccHObject& container,
 	CC_FILE_ERROR   error = hdr.readFrom(shpStream);
 	if (error != CC_FERR_NO_ERROR)
 		return error;
+
+	// to set the coordinate reference system of the loaded entities
+	const unsigned firstLoadedChild = container.getChildrenNumber();
 
 	// global shift
 	CCVector3d Pshift(0, 0, 0);
@@ -2295,6 +2336,20 @@ CC_FILE_ERROR ShpFilter::loadFile(const QString& filename, ccHObject& container,
 			}
 			singlePoints->shrinkToFit();
 			container.addChild(singlePoints);
+		}
+	}
+
+	// the coordinate reference system, if any (same base name + ".prj")
+	{
+		QFileInfo fi(filename);
+		QFile     prjFile(fi.path() + QString("/") + fi.completeBaseName() + QString(".prj"));
+		if (prjFile.open(QIODevice::ReadOnly))
+		{
+			const QString wkt = QString::fromUtf8(prjFile.readAll());
+			for (unsigned i = firstLoadedChild; i < container.getChildrenNumber(); ++i)
+			{
+				ccCRS::SetWKT(*container.getChild(i), wkt);
+			}
 		}
 	}
 
