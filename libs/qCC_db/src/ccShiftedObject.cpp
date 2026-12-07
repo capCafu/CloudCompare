@@ -18,6 +18,7 @@
 #include "../include/ccShiftedObject.h"
 
 // Local
+#include "../include/ccCRS.h"
 #include "../include/ccLog.h"
 #include "../include/ccSerializableObject.h"
 
@@ -32,6 +33,8 @@ void ccShiftedObject::copyGlobalShiftAndScale(const ccShiftedObject& s)
 {
 	setGlobalShift(s.getGlobalShift());
 	setGlobalScale(s.getGlobalScale());
+	// same coordinates, same coordinate reference system
+	ccCRS::SetWKT(*this, ccCRS::GetWKT(s));
 }
 
 void ccShiftedObject::setGlobalShift(const CCVector3d& shift)

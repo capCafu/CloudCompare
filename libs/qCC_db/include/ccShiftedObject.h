@@ -40,7 +40,8 @@ class QCC_DB_LIB_API ccShiftedObject : public ccHObject
 	ccShiftedObject(const ccShiftedObject& s) = default;
 
 	//! Copies the Global Shift and Scale from another entity
-	/** \param s shifted entity to copy information from
+	/** The coordinate reference system (see ccCRS) is copied as well.
+	    \param s shifted entity to copy information from
 	 **/
 	void copyGlobalShiftAndScale(const ccShiftedObject& s);
 

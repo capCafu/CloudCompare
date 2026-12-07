@@ -2193,8 +2193,7 @@ void ccRasterizeTool::addNewContour(ccPolyline* poly, double height)
 
 	if (poly->size() > 1)
 	{
-		poly->setGlobalScale(m_cloud->getGlobalScale());
-		poly->setGlobalShift(m_cloud->getGlobalShift());
+		poly->copyGlobalShiftAndScale(*m_cloud);
 		poly->setWidth(m_ui->contourWidthSpinBox->value() < 2 ? 0 : m_ui->contourWidthSpinBox->value()); // size 1 is equivalent to the default size
 		poly->setColor(ccColor::darkGrey);
 		// poly->setClosed(isClosed);

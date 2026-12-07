@@ -31,6 +31,7 @@
 #include <cc2DLabel.h>
 #include <cc2DViewportObject.h>
 #include <ccAdvancedTypes.h>
+#include <ccCRS.h>
 #include <ccCameraSensor.h>
 #include <ccCircle.h>
 #include <ccColorScalesManager.h>
@@ -420,6 +421,16 @@ void ccPropertiesTreeDelegate::fillWithMetaData(const ccObject* _obj)
 
 	for (QVariantMap::ConstIterator it = metaData.constBegin(); it != metaData.constEnd(); ++it)
 	{
+		if (it.key() == ccCRS::MetaDataKey)
+		{
+			// coordinate reference system: its name, with the full WKT as tooltip
+			const QString  wkt  = it.value().toString();
+			QStandardItem* item = ITEM(ccCRS::GetName(wkt));
+			item->setToolTip(wkt);
+			appendRow(ITEM(it.key()), item);
+			continue;
+		}
+
 		QVariant var = it.value();
 		QString  value;
 
