@@ -1,0 +1,219 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ui version="4.0">
+ <class>MultiScanRegistrationDialog</class>
+ <widget class="QDialog" name="MultiScanRegistrationDialog">
+  <property name="geometry">
+   <rect>
+    <x>0</x>
+    <y>0</y>
+    <width>420</width>
+    <height>300</height>
+   </rect>
+  </property>
+  <property name="windowTitle">
+   <string>Multi-scan registration</string>
+  </property>
+  <layout class="QVBoxLayout" name="verticalLayout">
+   <item>
+    <layout class="QFormLayout" name="formLayout">
+     <item row="0" column="0">
+      <widget class="QLabel" name="referenceLabel">
+       <property name="text">
+        <string>Reference scan</string>
+       </property>
+      </widget>
+     </item>
+     <item row="0" column="1">
+      <widget class="QComboBox" name="referenceComboBox">
+       <property name="toolTip">
+        <string>This scan doesn't move</string>
+       </property>
+      </widget>
+     </item>
+     <item row="1" column="0">
+      <widget class="QLabel" name="voxelSizeLabel">
+       <property name="text">
+        <string>Max misalignment</string>
+       </property>
+      </widget>
+     </item>
+     <item row="1" column="1">
+      <widget class="QDoubleSpinBox" name="voxelSizeDoubleSpinBox">
+       <property name="toolTip">
+        <string>The scans must be roughly aligned already, with a misalignment smaller than this distance (used to find the overlapping scans)</string>
+       </property>
+       <property name="decimals">
+        <number>4</number>
+       </property>
+       <property name="minimum">
+        <double>0.000100000000000</double>
+       </property>
+       <property name="maximum">
+        <double>1000000.000000000000000</double>
+       </property>
+       <property name="value">
+        <double>0.500000000000000</double>
+       </property>
+      </widget>
+     </item>
+     <item row="2" column="0">
+      <widget class="QLabel" name="minOverlapLabel">
+       <property name="text">
+        <string>Min overlap</string>
+       </property>
+      </widget>
+     </item>
+     <item row="2" column="1">
+      <widget class="QSpinBox" name="minOverlapSpinBox">
+       <property name="toolTip">
+        <string>Minimum overlap of a pair of scans to register them (relative to the smaller scan)</string>
+       </property>
+       <property name="suffix">
+        <string> %</string>
+       </property>
+       <property name="minimum">
+        <number>1</number>
+       </property>
+       <property name="maximum">
+        <number>100</number>
+       </property>
+       <property name="value">
+        <number>10</number>
+       </property>
+      </widget>
+     </item>
+     <item row="3" column="0">
+      <widget class="QLabel" name="maxResidualLabel">
+       <property name="text">
+        <string>Max residual</string>
+       </property>
+      </widget>
+     </item>
+     <item row="3" column="1">
+      <widget class="QDoubleSpinBox" name="maxResidualDoubleSpinBox">
+       <property name="toolTip">
+        <string>A pair of scans is rejected if its registration differs from the global one by more than this distance (RMS on the overlap)</string>
+       </property>
+       <property name="specialValueText">
+        <string>Auto (3 x the median ICP RMS)</string>
+       </property>
+       <property name="decimals">
+        <number>4</number>
+       </property>
+       <property name="maximum">
+        <double>1000000.000000000000000</double>
+       </property>
+      </widget>
+     </item>
+    </layout>
+   </item>
+   <item>
+    <widget class="QGroupBox" name="icpGroupBox">
+     <property name="title">
+      <string>Pairwise registration (ICP)</string>
+     </property>
+     <layout class="QFormLayout" name="icpFormLayout">
+      <item row="0" column="0" colspan="2">
+       <widget class="QCheckBox" name="pointToPlaneCheckBox">
+        <property name="toolTip">
+         <string>The point-to-plane metric is much more accurate when the scans partially overlap (the missing normals are computed)</string>
+        </property>
+        <property name="text">
+         <string>Point-to-plane (computes the missing normals)</string>
+        </property>
+        <property name="checked">
+         <bool>true</bool>
+        </property>
+       </widget>
+      </item>
+      <item row="1" column="0">
+       <widget class="QLabel" name="robustWeightingLabel">
+        <property name="text">
+         <string>Robust weighting</string>
+        </property>
+       </widget>
+      </item>
+      <item row="1" column="1">
+       <widget class="QComboBox" name="robustWeightingComboBox">
+        <property name="toolTip">
+         <string>Reduces the influence of the outliers (noise, moving objects, etc.)</string>
+        </property>
+        <property name="currentIndex">
+         <number>2</number>
+        </property>
+        <item>
+         <property name="text">
+          <string>None</string>
+         </property>
+        </item>
+        <item>
+         <property name="text">
+          <string>Huber</string>
+         </property>
+        </item>
+        <item>
+         <property name="text">
+          <string>Cauchy</string>
+         </property>
+        </item>
+        <item>
+         <property name="text">
+          <string>Tukey</string>
+         </property>
+        </item>
+       </widget>
+      </item>
+      <item row="2" column="0">
+       <widget class="QLabel" name="samplingLimitLabel">
+        <property name="text">
+         <string>Random sampling limit</string>
+        </property>
+       </widget>
+      </item>
+      <item row="2" column="1">
+       <widget class="QSpinBox" name="samplingLimitSpinBox">
+        <property name="toolTip">
+         <string>Max number of points per scan used by the ICP</string>
+        </property>
+        <property name="minimum">
+         <number>1000</number>
+        </property>
+        <property name="maximum">
+         <number>100000000</number>
+        </property>
+        <property name="singleStep">
+         <number>10000</number>
+        </property>
+        <property name="value">
+         <number>50000</number>
+        </property>
+       </widget>
+      </item>
+     </layout>
+    </widget>
+   </item>
+   <item>
+    <widget class="QDialogButtonBox" name="buttonBox">
+     <property name="standardButtons">
+      <set>QDialogButtonBox::Cancel|QDialogButtonBox::Ok</set>
+     </property>
+    </widget>
+   </item>
+  </layout>
+ </widget>
+ <resources/>
+ <connections>
+  <connection>
+   <sender>buttonBox</sender>
+   <signal>accepted()</signal>
+   <receiver>MultiScanRegistrationDialog</receiver>
+   <slot>accept()</slot>
+  </connection>
+  <connection>
+   <sender>buttonBox</sender>
+   <signal>rejected()</signal>
+   <receiver>MultiScanRegistrationDialog</receiver>
+   <slot>reject()</slot>
+  </connection>
+ </connections>
+</ui>
